@@ -1,0 +1,11 @@
+{
+  "packages": [
+    {
+      "source": "npm:@frostime/pi-provider-usage",
+      "autoload": false,
+      "extensions": [
+        "!**"
+      ]
+    }
+  ]
+}
