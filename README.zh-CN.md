@@ -62,7 +62,7 @@ pi install git:github.com/frostime/pi-provider-usage
 
 ## 本地加载
 
-需要支持非抢焦点浮层、终端输入监听和有效认证地址校验的 Pi；开发与测试使用 Pi **1.0.2**。
+需要 Pi `1.5.0` 或更高版本；开发与测试使用 Pi **1.6.0**。
 
 ```bash
 # 在本仓库目录执行，仅本次启动加载

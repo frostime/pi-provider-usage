@@ -9,6 +9,10 @@ This file tracks this package only. The upstream history is kept separately in
 
 ## [Unreleased]
 
+### Changed
+
+- Requires Pi `1.5.0` or later. Host packages stay `*` peers, and development typechecks and tests run against Pi `1.6.0`.
+
 ## [0.5.0] - 2026-10-28
 
 ### Added

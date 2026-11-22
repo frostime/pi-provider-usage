@@ -64,7 +64,7 @@ pi install git:github.com/frostime/pi-provider-usage
 
 ## Local Loading
 
-Requires a Pi version that supports non-focus-stealing overlays, terminal input listeners, and valid authentication endpoint validation; Pi **1.0.2** is used for development and testing.
+Requires Pi `1.5.0` or later. Pi **1.6.0** is used for development and testing.
 
 ```bash
 # Run in this repository directory, loaded only for this launch
