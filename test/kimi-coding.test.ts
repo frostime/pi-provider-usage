@@ -93,8 +93,8 @@ test("Kimi adapter normalizes weekly, five-hour, and daily numeric-string window
       resetsAt: 1_893_974_400,
     },
   ]);
-  assert.match(formatUsageReport(report, "current"), /1 of 100 used · 99% left.*resets/);
-  assert.match(formatUsageReport(report, "current"), /40 of 1000 used · 96% left.*resets/);
+  assert.match(formatUsageReport(report, "current"), /1 of 100 used · 99% ↻/);
+  assert.match(formatUsageReport(report, "current"), /40 of 1000 used · 96% ↻/);
 
   const daily = normalizeKimiCodingUsagePayload(fixture("daily"), 600);
   assert.deepEqual(daily.buckets[0], {
@@ -133,7 +133,7 @@ test("Kimi adapter displays a ratio-only monthly plan alongside a count-based fi
   ]);
   assert.equal(report.notes, undefined);
   const rendered = formatUsageReport(report, "current");
-  assert.match(rendered, /Monthly window:\s+79% used · 21% left \(resets /u);
+  assert.match(rendered, /Monthly window:\s+79% used · 21% ↻ /u);
   assert.doesNotMatch(rendered, /78\.77 of 100 used/u);
 });
 
@@ -149,7 +149,7 @@ test("Kimi ratio report percentages remain complementary at half-percent boundar
     const report = normalizeKimiCodingUsagePayload({ usages: { limit_month_total: { used_ratio: ratio } } }, 0);
     assert.match(
       formatUsageReport(report, "current"),
-      new RegExp(`Monthly window:\\s+${used}% used · ${left}% left`, "u"),
+      new RegExp(`Monthly window:\\s+${used}% used · ${left}%`, "u"),
     );
   }
 });
@@ -312,7 +312,7 @@ test("Kimi adapter derives missing counters from limit on remaining-only and unt
     },
   ]);
   assert.equal(report.notes, undefined);
-  assert.match(formatUsageReport(report, "current"), /0 of 100 used · 100% left/);
+  assert.match(formatUsageReport(report, "current"), /0 of 100 used · 100%/);
 
   // The disabled booster wallet in the live response carries no balance amounts, so no metrics are invented.
   assert.deepEqual(report.metrics, []);

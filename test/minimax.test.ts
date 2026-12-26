@@ -258,7 +258,7 @@ test("MiniMax Token Plan percent-only buckets render with percent and resets, no
   assert.doesNotMatch(formatted, /unavailable/iu);
   assert.match(formatted, /Rolling window:\s+38% remaining/iu);
   assert.match(formatted, /Weekly window:\s+32% remaining/iu);
-  assert.match(formatted, /\(resets [^)]+\)/u);
+  assert.match(formatted, /↻ /u);
 });
 
 test("MiniMax Token Plan rejects rows with zero total and no usable percent", () => {

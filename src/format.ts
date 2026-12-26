@@ -5,8 +5,6 @@ const MAX_BAR_CELLS = 14;
 const MIN_BAR_CELLS = 8;
 const MAX_LABEL_WIDTH = 20;
 const MIN_LABEL_WIDTH = 10;
-/** Columns a row needs besides the bar: label column, percent text, and reset note. */
-const ROW_CHROME_WIDTH = 56;
 /** The label column never takes more than this share of the available width. */
 const LABEL_WIDTH_SHARE = 0.35;
 
@@ -23,6 +21,8 @@ interface UsageRow {
   text: string;
   /** Trailing reset text, composed with the value so both share one line. */
   note?: string;
+  /** The value starts with a progress bar that scales with the panel width. */
+  bar?: true;
 }
 
 export function formatUsageReport(
@@ -30,18 +30,21 @@ export function formatUsageReport(
   displayState: UsageDisplayState,
   options: UsageFormatOptions = {},
 ): string {
-  const rows = reportRows(report, displayState, barCellsFor(options.width));
-  return renderRows(rows, labelWidthFor(rows, options.width), options.width);
+  const probes = reportRows(report, displayState, 0);
+  const labelWidth = labelWidthFor(probes, options.width);
+  const rows = reportRows(report, displayState, barCellsFor(probes, labelWidth, options.width));
+  return renderRows(rows, labelWidth, options.width);
 }
 
 export function formatProviderStates(
   states: readonly ProviderUsageState[],
   options: UsageFormatOptions = {},
 ): string {
-  const barCells = barCellsFor(options.width);
-  const sections = states.map((state) => stateRows(state, barCells));
+  const probes = states.flatMap((state) => stateRows(state, 0));
   // One label column across providers keeps the "all" panel aligned.
-  const labelWidth = labelWidthFor(sections.flat(), options.width);
+  const labelWidth = labelWidthFor(probes, options.width);
+  const barCells = barCellsFor(probes, labelWidth, options.width);
+  const sections = states.map((state) => stateRows(state, barCells));
   return sections
     .map((rows) => renderSection(rows, labelWidth, options))
     .join("\n\n");
@@ -133,12 +136,13 @@ function formatCodexReport(rows: UsageRow[], report: UsageReport, barCells: numb
     rows.push({
       label: `${formatWindowLabel(bucket.windowMinutes, fallback)} limit:`,
       text: formatPercentBar(bucket, barCells),
+      bar: true,
       ...resetNote(bucket),
     });
   }
   for (const metric of report.metrics) {
     if (metric.id === "reset-credits") {
-      rows.push({ label: "Usage limit resets:", text: `${metric.value} available` });
+      rows.push({ label: "Limit resets:", text: `${metric.value} available` });
     } else if (metric.id === "credits") {
       rows.push({ label: "Credits:", text: formatMetricValue(metric.value, metric.unit) });
     }
@@ -232,7 +236,12 @@ function formatOpenRouterReport(rows: UsageRow[], report: UsageReport): void {
 function formatOpenCodeZenReport(rows: UsageRow[], report: UsageReport, barCells: number): void {
   for (const bucket of report.buckets) {
     if (bucket.unit === "percent" && bucket.used !== undefined) {
-      rows.push({ label: `${bucket.label}:`, text: formatPercentBar(bucket, barCells), ...resetNote(bucket) });
+      rows.push({
+        label: `${bucket.label}:`,
+        text: formatPercentBar(bucket, barCells),
+        bar: true,
+        ...resetNote(bucket),
+      });
       continue;
     }
     const used = bucket.used ?? "unavailable";
@@ -247,7 +256,7 @@ function formatKimiCodingReport(rows: UsageRow[], report: UsageReport): void {
       const value =
         bucket.used === undefined || remaining === undefined
           ? "unavailable"
-          : `${100 - remaining}% used · ${remaining}% left`;
+          : `${100 - remaining}% used · ${remaining}%`;
       rows.push({ label: `${bucket.label}:`, text: value, ...resetNote(bucket) });
       continue;
     }
@@ -257,7 +266,7 @@ function formatKimiCodingReport(rows: UsageRow[], report: UsageReport): void {
     }
     rows.push({
       label: `${bucket.label}:`,
-      text: `${bucket.used} of ${bucket.limit} used · ${percentRemaining(bucket)}% left`,
+      text: `${bucket.used} of ${bucket.limit} used · ${percentRemaining(bucket)}%`,
       ...resetNote(bucket),
     });
   }
@@ -320,8 +329,10 @@ function formatXaiReport(rows: UsageRow[], report: UsageReport, barCells: number
   const included = report.buckets.find((bucket) => bucket.id === "included-allowance");
   if (included) {
     let value = "unavailable";
+    let bar: true | undefined;
     if (included.unit === "percent" && included.used !== undefined) {
       value = formatPercentBar(included, barCells);
+      bar = true;
     } else if (included.used !== undefined) {
       value = `${formatUsd(included.used)} used`;
       if (included.limit !== undefined) value += ` of ${formatUsd(included.limit)}`;
@@ -329,7 +340,12 @@ function formatXaiReport(rows: UsageRow[], report: UsageReport, barCells: number
       value = `usage unavailable · ${formatUsd(included.limit)} limit`;
     }
     const period = included.period ? ` · ${included.period}` : "";
-    rows.push({ label: "Included allowance:", text: `${value}${period}`, ...resetNote(included) });
+    rows.push({
+      label: "Included allowance:",
+      text: `${value}${period}`,
+      ...(bar ? { bar } : {}),
+      ...resetNote(included),
+    });
   }
   const onDemand = report.buckets.find((bucket) => bucket.id === "on-demand");
   if (onDemand) {
@@ -345,7 +361,12 @@ function formatXaiReport(rows: UsageRow[], report: UsageReport, barCells: number
 function formatZaiReport(rows: UsageRow[], report: UsageReport, barCells: number): void {
   for (const bucket of report.buckets) {
     if (bucket.unit === "percent" && bucket.used !== undefined) {
-      rows.push({ label: `${bucket.label}:`, text: formatPercentBar(bucket, barCells), ...resetNote(bucket) });
+      rows.push({
+        label: `${bucket.label}:`,
+        text: formatPercentBar(bucket, barCells),
+        bar: true,
+        ...resetNote(bucket),
+      });
       continue;
     }
     let value = "unavailable";
@@ -393,14 +414,7 @@ function sectionRule(title: string, width: number): string {
 function renderRows(rows: readonly UsageRow[], labelWidth: number, width: number | undefined): string {
   const lines: string[] = [];
   for (const row of rows) {
-    const gap =
-      row.label === undefined
-        ? ""
-        : row.label.length >= labelWidth
-          ? " "
-          : " ".repeat(labelWidth - row.label.length);
-    const main = `${row.label ?? ""}${gap}${row.text}`;
-    const full = row.note === undefined ? main : `${main} (${row.note})`;
+    const full = row.label === undefined ? rowText(row) : `${labelText(row, labelWidth)}${rowText(row)}`;
     if (width === undefined || visibleWidth(full) <= width) {
       lines.push(full);
       continue;
@@ -409,12 +423,29 @@ function renderRows(rows: readonly UsageRow[], labelWidth: number, width: number
       lines.push(full);
       continue;
     }
-    // Bar, percentage, and reset belong together: move the whole value below its label
-    // rather than leaving the label with a dangling continuation line.
+    // Move the value below its label instead of leaving a dangling continuation line.
     lines.push(row.label);
-    lines.push(`  ${row.note === undefined ? row.text : `${row.text} (${row.note})`}`);
+    if (visibleWidth(rowText(row)) + 2 <= width) {
+      lines.push(`  ${rowText(row)}`);
+      continue;
+    }
+    if (row.note !== undefined && visibleWidth(row.text) + 2 <= width) {
+      lines.push(`  ${row.text}`);
+      lines.push(`  ${row.note}`);
+      continue;
+    }
+    lines.push(`  ${rowText(row)}`);
   }
   return lines.join("\n").trimEnd();
+}
+
+function labelText(row: UsageRow, labelWidth: number): string {
+  const label = row.label ?? "";
+  return `${label}${" ".repeat(Math.max(1, labelWidth - label.length))}`;
+}
+
+function rowText(row: Pick<UsageRow, "text" | "note">): string {
+  return row.note === undefined ? row.text : `${row.text} ${row.note}`;
 }
 
 function labelWidthFor(rows: readonly UsageRow[], width: number | undefined): number {
@@ -424,22 +455,29 @@ function labelWidthFor(rows: readonly UsageRow[], width: number | undefined): nu
     width === undefined
       ? MAX_LABEL_WIDTH
       : clamp(Math.floor(width * LABEL_WIDTH_SHARE), MIN_LABEL_WIDTH, MAX_LABEL_WIDTH);
-  return Math.min(longest + 2, cap);
+  return Math.min(longest + 1, cap);
 }
 
-function barCellsFor(width: number | undefined): number {
+function barCellsFor(rows: readonly UsageRow[], labelWidth: number, width: number | undefined): number {
   if (width === undefined) return MAX_BAR_CELLS;
-  return clamp(width - ROW_CHROME_WIDTH, MIN_BAR_CELLS, MAX_BAR_CELLS);
+  let chrome = 0;
+  for (const row of rows) {
+    if (!row.bar) continue;
+    const label = row.label === undefined ? 0 : Math.max(labelWidth, row.label.length + 1);
+    chrome = Math.max(chrome, label + visibleWidth(rowText(row)));
+  }
+  if (chrome === 0) return MAX_BAR_CELLS;
+  return clamp(width - chrome, MIN_BAR_CELLS, MAX_BAR_CELLS);
 }
 
 function resetNote(bucket: UsageBucket): Pick<UsageRow, "note"> {
-  return bucket.resetsAt === undefined ? {} : { note: `resets ${formatReset(bucket.resetsAt)}` };
+  return bucket.resetsAt === undefined ? {} : { note: `↻ ${formatReset(bucket.resetsAt)}` };
 }
 
 function formatPercentBar(bucket: UsageBucket, barCells: number): string {
   const remaining = clampPercent(bucket.remaining ?? 0);
   const filled = Math.round((remaining / 100) * barCells);
-  return `[${"█".repeat(filled)}${"░".repeat(barCells - filled)}] ${remaining.toFixed(0)}% left`;
+  return `[${"█".repeat(filled)}${"░".repeat(barCells - filled)}] ${remaining.toFixed(0)}%`;
 }
 
 function formatWindowLabel(minutes: number | undefined, fallback: "5h" | "weekly"): string {
@@ -470,8 +508,7 @@ function formatReset(epochSeconds: number): string {
   const time = `${pad2(reset.getHours())}:${pad2(reset.getMinutes())}`;
   if (reset.toDateString() === now.toDateString()) return time;
   const date = `${pad2(reset.getMonth() + 1)}-${pad2(reset.getDate())}`;
-  const year = reset.getFullYear() === now.getFullYear() ? "" : `${reset.getFullYear()}-`;
-  return `${year}${date} ${time}`;
+  return `${date} ${time}`;
 }
 
 function pad2(value: number): string {

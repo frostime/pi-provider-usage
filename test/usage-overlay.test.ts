@@ -435,8 +435,8 @@ test("shrinks to the report height and keeps a usage row on one line", async () 
   assert.match(controls[1]!, /Ctrl\+Alt\+Q close.*Ctrl\+Alt\+↑\/↓ scroll/);
   const rolling = lines.find((line) => line.includes("Rolling window:"));
   assert.ok(rolling, lines.join("\n"));
-  assert.match(rolling, /\[[█░]{14}\] 96% left/);
-  assert.match(rolling, /resets/);
+  assert.match(rolling, /\[[█░]{14}\] 96%/);
+  assert.match(rolling, /↻/);
   overlay.close();
   await overlay.closed;
 });

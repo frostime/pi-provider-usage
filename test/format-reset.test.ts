@@ -16,10 +16,10 @@ function report(resetsAt: number): UsageReport {
 }
 
 function resetText(epochSeconds: number): string | undefined {
-  return formatUsageReport(report(epochSeconds), "current").match(/\(resets ([^)]+)\)/)?.[1];
+  return formatUsageReport(report(epochSeconds), "current").match(/↻ ([^\n]+)/)?.[1];
 }
 
-test("formats reset times compactly instead of using a locale month name", () => {
+test("formats reset times compactly without locale names or years", () => {
   const today = new Date();
   today.setHours(12, 34, 0, 0);
   assert.equal(resetText(today.getTime() / 1000), "12:34");
@@ -27,11 +27,10 @@ test("formats reset times compactly instead of using a locale month name", () =>
   const later = new Date(today);
   later.setDate(later.getDate() + 1);
   const date = `${pad2(later.getMonth() + 1)}-${pad2(later.getDate())}`;
-  const year = later.getFullYear() === today.getFullYear() ? "" : `${later.getFullYear()}-`;
-  assert.equal(resetText(later.getTime() / 1000), `${year}${date} 12:34`);
+  assert.equal(resetText(later.getTime() / 1000), `${date} 12:34`);
 
   const nextYear = new Date(today.getFullYear() + 1, 0, 3, 12, 34);
-  assert.equal(resetText(nextYear.getTime() / 1000), `${nextYear.getFullYear()}-01-03 12:34`);
+  assert.equal(resetText(nextYear.getTime() / 1000), "01-03 12:34");
 });
 
 function pad2(value: number): string {

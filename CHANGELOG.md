@@ -9,8 +9,11 @@ This file tracks this package only. The upstream history is kept separately in
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-27
+
 ### Changed
 
+- Compact usage rows: percentages no longer say `left`, reset notes use `↻ MM-DD HH:mm` without a year, labels use a tighter column, and progress bars shrink to fit the panel before a row wraps.
 - Requires Pi `1.5.0` or later. Host packages stay `*` peers, and development typechecks and tests run against Pi `1.6.0`.
 
 ## [0.5.0] - 2026-10-28
@@ -80,7 +83,8 @@ This file tracks this package only. The upstream history is kept separately in
 - Fireworks billing accounts are queried automatically when only one is visible, and reported as needing an
   explicit choice when several are visible.
 
-[Unreleased]: https://github.com/frostime/pi-provider-usage/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/frostime/pi-provider-usage/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/frostime/pi-provider-usage/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/frostime/pi-provider-usage/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/frostime/pi-provider-usage/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/frostime/pi-provider-usage/compare/v0.2.0...v0.3.0
